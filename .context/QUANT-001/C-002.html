@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>C-002 · 常见量化交易软件调研</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf0f3; color: #253140; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    main { max-width: 430px; margin: 28px auto; padding: 28px 22px 36px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px #2531400a; overflow-wrap: anywhere; }
+    h1 { margin: 0 0 18px; font-size: 25px; line-height: 1.45; letter-spacing: -.5px; }
+    h2 { margin: 34px 0 15px; padding-top: 20px; border-top: 1px solid #e5e9ef; font-size: 20px; line-height: 1.5; }
+    h3 { margin: 26px 0 10px; font-size: 17px; line-height: 1.6; color: #29465e; }
+    .section-title { margin: 24px 0 12px; font-size: 20px; line-height: 1.5; }
+    p, li { font-size: 15px; line-height: 1.9; }
+    p { margin: 12px 0; }
+    blockquote.summary { margin: 0 0 24px; padding: 15px 16px; border-left: 3px solid #557897; background: #f4f7fa; }
+    blockquote.summary p { margin: 0; }
+    blockquote.summary p + p { margin-top: 10px; }
+    .use-title { margin-top: 0; }
+    .use-box { margin: 0 0 24px; padding: 16px; border: 1px solid #dfe5ec; border-radius: 8px; background: #fbfcfd; }
+    .use-box > p:first-child { margin-top: 0; }
+    .use-box > p:last-child { margin-bottom: 0; }
+    strong { color: #142c43; }
+    code { font-size: .88em; padding: 1px 3px; border-radius: 3px; background: #f0f3f6; overflow-wrap: anywhere; }
+    table { width: 100%; margin: 18px 0; border-collapse: collapse; table-layout: fixed; }
+    th, td { padding: 9px 6px; border: 1px solid #dfe5ec; text-align: left; vertical-align: top; font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
+    th { background: #f1f5f8; color: #29465e; font-weight: 600; }
+    ul { padding-left: 21px; }
+    li + li { margin-top: 8px; }
+    .sources li { margin: 14px 0; font-size: 12px; line-height: 1.8; }
+    .sources code { display: block; margin-top: 5px; background: transparent; padding: 0; color: #5d6a78; }
+    @media (max-width: 460px) { body { background: #fff; } main { width: 100%; margin: 0 auto; padding: 24px 18px 36px; border-radius: 0; box-shadow: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>C-002 · 常见量化交易软件调研</h1>
+  <h1 class="section-title">Abstract</h1>
+  <blockquote class="summary">
+    <p>目标是做一个类似聚宽、可在本地 PC 使用的 A 股量化研究平台，核心包括日线回测和虚拟盘；其他市场不计入评价，实盘交易及交易所接口不在范围内。前期可以直接用聚宽探索，也可以把它作为功能和流程参照，在本地复刻。</p>
+    <p>聚宽适合前期直接探索，也适合作为本地版的功能参照；它的策略和数据服务运行在云端，不能替代本地运行能力。建议先用聚宽熟悉策略研究和验证需求，同时以它的研究、回测和虚拟盘流程指导本地版设计。按天模拟会把限价单转成市价单，需纳入成交规则比较。[S4][S29]</p>
+  </blockquote>
+  <h1 class="section-title use-title">Use</h1>
+  <div class="use-box"><p>无</p></div>
+
+  <h2>1. 比较口径</h2>
+  <p>目标产品是类似聚宽的本地 PC 研究平台：支持 A 股日线策略开发、回测和虚拟盘，策略代码与回测运行在本机，不依赖云端执行；实盘下单及交易所或券商接口不纳入要求。其他市场覆盖不加分也不减分。数据如何在本机取得、保存和更新，需作为本地化选型的一部分核查。</p>
+  <p>区分短期探索工具与长期目标产品：短期可直接使用聚宽；长期本地版可学习并复刻聚宽的研究流程和能力，也可组合现成 A 股引擎与独立虚拟盘。自己编写策略与自建框架是两个独立决定。外部 Favorite 和收益对资金占用的评价仍是本地产品的适配要求。</p>
+  <p>以下判断来自公开的官方页面、手册和仓库，不代表已安装试用。价格按 2026-12-09 可访问的官方页面记录；无公开报价的仍标为未核实。</p>
+
+  <h2>2. 国内软件与平台</h2>
+  <h3>文华财经：先分清产品</h3>
+  <ul>
+    <li><strong>WT8</strong>：麦语言量化软件，既有期货回测，也有股票 T+1 策略运行池，能生成一篮子股票组合的回测报告、资金曲线与持仓明细。与当前“股票池＋信号＋虚拟买卖”直接相关，不能按期货软件排除。</li>
+    <li><strong>WT9</strong>：宽语言量化软件，重点覆盖期货、期权及盘口算法，提供策略研发、批量回测、组合配置和资金管理。适合参考参数测试及多策略管理。</li>
+    <li><strong>wh11 / wh12</strong>：分别为多因子策略终端、净值管理策略终端。wh11 提供因子编写、可视化策略构建、回测及归因；wh12 同时覆盖股票事件因子和商品 CTA。适合参考因子源码、因子复用及组合研究。</li>
+    <li><strong>费用与边界</strong>：WT8 / WT9 为商业授权产品；本次未核实各产品的完整当前报价。wh11 / wh12 的具体收费和自定义买卖执行边界也需另行核实，不能从“因子回测”直接推断已具备所需订单与账户模型。[S1]</li>
+  </ul>
+  <h3>TB 交易开拓者：TBQuant</h3>
+  <p>官网将 TBQuant3 标为“测试及模拟交易免费，实盘交易收费”，简语言版按时间收费，另提供依赖 TB 平台运行的 Python 包 TBPY。价格与权限应按具体产品区分。[S2]</p>
+  <p>此外，<strong>智大领峰证券版</strong>被官方明确定位为股票量化软件，覆盖策略开发到自动化交易。当前应优先考察这一版的股票池、回测与报告，再参考 TBQuant3 的策略工作区和参数测试；外部 Favorite 输入、具体成交约束及证券版收费尚未核实。[S2]</p>
+  <h3>金字塔：股票策略与组合回测的重点参考</h3>
+  <p>支持 PEL、Python、VB、C++ 开发，提供股票日线与 T+1 回测、指标复用、批量回测、共享资金池的图表策略组合回测、专业报告及股票模拟交易账户。[S3][S17][S18][S20][S27]</p>
+  <p>股票模拟账户需要在金字塔的委托界面选择柜台并申请登录；它是厂商所接入的模拟柜台，不是实盘交易所通道。因而它可能满足“不接交易所”的要求，但运行依赖外部柜台，不能视为完全本地的虚拟账户。第 5 节展开回测能力及限制。[S27]</p>
+  <h3>聚宽 JoinQuant：A 股研究与回测平台</h3>
+  <p>提供 A 股研究环境、数据、日频策略回测和日频模拟交易；模拟交易使用平台实时 Level-1 行情与模拟撮合，无需连接真实交易账户。模拟策略从已完成的回测创建。官方 FAQ 说明，按天模拟不支持限价单，会将限价单转成市价单。免费、VIP、SVIP 的回测额度、导出权限及本地数据授权分别核对。[S4][S29]</p>
+  <p>这是目前最值得先试的单平台候选：两项必需能力均可按日频运行，且不需要接入实盘接口。试用时重点核对市价单转换是否符合预期、A 股 T+1/费用与涨跌停处理、Favorite 导入、结果导出和策略代码迁移；平台策略 API 可用不等于引擎可直接嵌入自建软件。[S4][S29]</p>
+  <h3>米筐 Ricequant：一体化探索候选</h3>
+  <p><strong>RQData / RQSDK / RQAlpha Plus</strong> 提供数据、因子和回测能力；<strong>RQAlpha</strong> 则是公开源码的回测引擎。官方列出 A 股股票日级回测、T+1、账户与成交记录。当前许可证允许个人非商业用途按 Apache-2.0 使用；商业用途需另获米筐授权。RQAlpha 可承担回测，虚拟盘可另选厂商产品或自行实现，不必和回测平台绑定。[S5][S9][S26]</p>
+  <p>官方资料明确列出 A 股历史日线、日频回测和实时模拟交易；模拟盘用 A 股 Level-1 行情生成分钟线，并由平台模拟撮合，不要求策略接入真实券商下单。企业版功能表列模拟交易额度 20，基础版为 0。[S24][S25]</p>
+  <p>频率与启动流程要分开看：策略 API 支持 <code>1d</code> 或 <code>1m</code> 频率，说明日频模拟有接口依据；但网页操作流程要求先完成一次完整分钟回测，再启动模拟交易。对日线研究者，额外分钟回测是启动门槛，不能把它误解为虚拟盘本身只支持分钟策略。企业版模拟额度与费用也要一并核对。[S25][S28]</p>
+  <h3>BigQuant：可视化研究与因子平台</h3>
+  <p>官方提供可视化模块、Python 开发、数据、因子研究与回测，并设有免费及付费会员层级。适合参考因子处理、流程组合和研究结果呈现，降低常见逻辑的使用门槛。</p>
+  <p>当前会员页的 Free 档包含日频行情、基础财务、基础因子及可视化策略开发；Pro、Max 扩大数据与算力权限，具体付费金额未完整显示。适合参考“基础能力可直接用、扩展数据与资源分档”的组织方式。外部因子接入、批量额度与导出范围仍按套餐核查。[S6]</p>
+  <h3>迅投 QMT：股票策略开发与回测</h3>
+  <p>官方内置 Python 文档明确支持历史 K 线回测，用模拟账户记录买卖信号、持仓和净值，也包含交易接口。可以参考其股票账户与逐 K 线策略接口；软件、数据及账户权限须按实际提供方核查，本轮未核实统一资费。[S7]</p>
+  <p>其文档说明，指定价格超出当前 K 线高低区间时按收盘价撮合，委托量超出可用量时按可用量撮合。这说明“支持回测”仍需核对具体成交假设，不能直接等同于 C-001 所需的执行规则。[S7]</p>
+
+  <h2>3. 国内公开源码项目</h2>
+  <table>
+    <thead><tr><th style="width:23%">项目</th><th style="width:36%">已核实能力与授权</th><th>对当前设计的价值</th></tr></thead>
+    <tbody>
+      <tr><td>VeighNa / vn.py</td><td>Python 量化框架，包含 CTA、组合回测等组件，MIT 许可</td><td>参考模块划分、事件和订单模型；A 股股票池及规则须逐项验证，不能视为开箱即用的目标软件。[S8]</td></tr>
+      <tr><td>RQAlpha</td><td>Python 回测与交易框架；个人非商业使用按 Apache-2.0，商业用途需授权</td><td>仅在非商业研究用途下可作为 A 股日线回测引擎候选；若研究用于创业或商业活动，需先取得授权。[S9][S26]</td></tr>
+      <tr><td>Microsoft Qlib</td><td>因子、数据处理、模型训练、组合回测与实验记录，MIT 许可</td><td>适合因子及模型研究；若当前主要是简单规则买卖，整套机器学习流程不是必须引入。[S10]</td></tr>
+    </tbody>
+  </table>
+  <p>RQAlpha 可作为“现成回测引擎＋另一个虚拟盘”的个人非商业研究候选，不是完整研究工作区；如果研究属于创业或商业用途，须先取得授权。组合前还需验证策略接口、A 股成交假设、数据输入与结果格式能否衔接。其他公开源码项目也只有在 A 股日线回测能力得到确认后才进入候选；对本轮而言，市场覆盖之外的特色不计分。</p>
+
+  <h2>4. 国外软件与框架</h2>
+  <p>本节按厂商来源列举海外软件；只有能核实 A 股日线数据及相关交易规则的产品才可进入本项目候选。以下项目可作框架或界面参考，但其 A 股数据、T+1、涨跌停及日频虚拟盘适配未在本轮证实，因此不据此给出适配加分。</p>
+  <h3>QuantConnect / LEAN</h3>
+  <p>QuantConnect 提供云端研究、回测及运行服务，有免费和付费层级；LEAN 是其 Apache-2.0 开源引擎，可本地使用。官方价格页明确免费回测入口，并按组织级别、节点、数据和部署区分权限；动态金额未完整显示，本轮不报统一月价。[S11]</p>
+  <p>适合参考策略接口、订单与组合账户、实验记录，以及云端和本地引擎的分层。开源引擎可运行不等于默认提供 A 股数据及交易规则；本项目仍需数据接入和规则适配。[S11]</p>
+  <h3>TradingView</h3>
+  <p>Pine Script 可编写策略，Strategy Tester 使用 broker emulator 模拟订单并生成报告；有免费档及多个订阅层级。官方价格会随地区、计费周期和促销变化，本轮不记录一个混合口径的月价。[S12]</p>
+  <p>报告把绩效指标与交易明细分开，提供 Capital efficiency、交易持有 K 线数及导出；策略接口还能读取未平仓占用资金。对“收益与资金占用时间”的展示有直接参考价值。不过其策略测试以图表数据为核心，外部 Favorite 的统一账户批量回测仍需单独验证。[S12]</p>
+  <h3>AmiBroker</h3>
+  <p>商业桌面分析软件，使用 AFL，官方提供组合级回测、优化和自定义回测接口。购买页列 Standard US$299、Professional US$379，均为永久软件许可，包含 24 个月升级与维护，行情数据单独考虑。[S13]</p>
+  <p>适合参考多股票回测、参数批量比较和自定义指标。作为 A 股方案仍需核实数据格式及成交规则实现；其可扩展接口不是现成 A 股约束的保证。[S13]</p>
+  <h3>MultiCharts</h3>
+  <p>提供 PowerLanguage 及 .NET 两条产品线。当前购买页有 Free、Standard、Advanced 档，支持月付、年付与永久许可；Free 已包含策略开发、回测与优化，但仅提供样例历史数据，不含实时数据接入。Portfolio Trader 属于 Advanced，完整付费金额未核实。[S14]</p>
+  <p>适合参考多策略组合、仓位管理和交易分析。应区别“多个策略各自回测比较”与“共享账户组合运行”；A 股行情与交易规则不能由全球市场宣传直接推定。[S14]</p>
+  <h3>Backtrader</h3>
+  <p>Python 回测框架，GPL-3.0 许可，支持多数据源、策略、订单模拟、费用和分析器。适合用小样例核对“因子／价格 → 信号 → 订单 → 成交 → 净值”，也便于实现自定义报告。[S15]</p>
+  <p>其通用 Broker 模型仍需适配 A 股约束。主仓库公开不等于持续提供近期发行、数据服务或维护承诺；依赖兼容性应在试跑时检查。[S15]</p>
+  <h3>vectorbt</h3>
+  <p>Python 向量化研究与回测工具，适合大批参数和信号比较，并提供订单、交易及持仓记录。公开仓库当前使用 Apache-2.0 加 Commons Clause 的许可，禁止范围包括特定销售用途，不能简称为无附加条件的 Apache 开源项目；PRO 为商业产品，完整当前报价未核实。[S16]</p>
+  <p>适合参考批量运行和结果筛选。向量化本身不代表回测不准确，但实际使用时必须验证资金竞争、成交顺序和 A 股约束是否按所需方式实现。[S16]</p>
+
+  <h2>5. 金字塔深入调研</h2>
+  <h3>5.1 因子与策略：原始字段可以直接使用</h3>
+  <p>PEL 可直接引用 <code>CLOSE</code> 等价格字段，也能引用已有指标的输出并传入参数。公式管理提供命名、说明、编辑、编译和回测入口；跨指标调用支持将计算逻辑拆成可复用模块。因此，“收盘价直接作为输入”“换指标或参数后继续回测”已有明确的产品参照。[S17]</p>
+  <p>对自建软件，可借鉴“字段／指标定义 → 策略引用 → 参数配置”的组织方式。公式复用不自动等于已具备因子版本、历史可用时点和实验快照管理，这些仍按 C-001 的要求设计。</p>
+
+  <h3>5.2 股票池：研究范围与筛选流程分开</h3>
+  <p>金字塔的股票池采用“备选品种 → 条件筛选 → 状态池”的结构，可多层分流，并把筛选结果交给后台策略执行。Python 回测另有初始合约池，用 <code>context.universe</code> 获取研究品种。[S18]</p>
+  <p>对本项目，Favorite 是外部输入，可以考虑映射成初始合约池，不需要照搬它的选股池维护功能。股票池负责限制研究对象，策略负责买卖；外部 Favorite 的文件或 API 对接方式仍需试跑。</p>
+
+  <h3>5.3 虚拟买卖：有账户与订单，也有不同成交路径</h3>
+  <p>Python 历史回测可设置日级频率、股票 T+1 模式、初始资金、基准、合约池、费率与滑点。交易接口有买入、卖出、撤单和查询；订单对象区分已成交与未成交数量，持仓对象包含数量、成本及市值。这些说明它具备买卖执行与账户状态表达，不只是生成信号。[S18][S19]</p>
+  <p>但几种路径不能混为一谈：</p>
+  <ul>
+    <li><strong>图表回测</strong>：支持本周期与次周期入场控制；使用完整日线收盘信息时，仍须选择符合信息时点的成交方式。</li>
+    <li><strong>后台精细化回测</strong>：专业版功能，可回放逐笔数据、处理挂撤单；官方说明它与图表回测可能产生不同成交结果，需要逐笔核对。</li>
+    <li><strong>Python 回测</strong>：官方已写明股票 T+1；停牌、涨跌停、部分成交和下一交易日成交的完整规则，本次尚未全部核实。[S18][S21]</li>
+  </ul>
+  <p>本项目仅做日线，应借鉴其信号、订单、成交与持仓的区分，并明确一种日线成交模型；不用为了复制功能而引入逐笔数据。</p>
+
+  <h3>5.4 多策略：批量运行、共享资金与结果对比各有入口</h3>
+  <table>
+    <thead><tr><th style="width:27%">功能</th><th>官方说明</th></tr></thead>
+    <tbody>
+      <tr><td>批量回测</td><td>添加多个测试模型，生成各项及综合统计</td></tr>
+      <tr><td>组合回测</td><td>多个策略共用一个资金池；此功能只适用于图表策略</td></tr>
+      <tr><td>策略对比</td><td>对比两组测试结果，可保存并重新加载对比文件</td></tr>
+      <tr><td>参数优化</td><td>支持参数搜索、优化目标选择及队列任务，结果可进入详细报告</td></tr>
+    </tbody>
+  </table>
+  <p>这些能力支持把“策略比较”和“共享账户组合”分开设计。但不能据此宣称 Python 路径具备完全相同的组合和批量界面。官方还说明单策略与综合统计采用不同的回撤采样口径；自建软件应统一口径或明确展示差异。[S20][S21]</p>
+
+  <h3>5.5 评价：已经覆盖持仓时间和资金占用</h3>
+  <p>专业报告不仅有收益与回撤，还列出持仓天数、持仓时间占比、最大空仓时间、平均持仓周期、最大占用资金和平均仓位。交易明细可查看盈亏、费用及持仓周期，组合报告增加贡献度和相关性分析。[S22]</p>
+  <p>这与用户关心的“收益率对比资金占用时间”直接相关。可借鉴把收益、占用时间、占用金额同时呈现，以及从汇总回到交易明细的方式。不过，其持仓天数按交易日统计，不能直接当作 C-001 按买入本金和自然日累计的资金日；本次未确认存在完全相同的指标。[S22]</p>
+
+  <h3>5.6 数据：有导入能力，导出要区分对象</h3>
+  <p>数据维护手册支持行情文本导入，要求按周期组织并使用市场代码与证券代码命名；自定义数据函数可供公式读取外部数据。它们为自有数据和外部因子的接入提供了参考，但不是已验证的任意因子导入协议。[S23]</p>
+  <p>行情数据管理器的导出只支持金字塔系统格式，不能误写成所有数据均可导出 CSV。专业报告另支持把资金曲线导出为自定义数据。交易明细、因子值与配置能否按本项目需要完整导出，仍须分别验证。[S22][S23]</p>
+
+  <h3>5.7 版本与参考结论</h3>
+  <table>
+    <thead><tr><th style="width:27%">版本</th><th>官网列价与定位</th></tr></thead>
+    <tbody>
+      <tr><td>普通版</td><td>免费；策略开发与分析、手工及半自动交易、模拟交易</td></tr>
+      <tr><td>标准版</td><td>3,800 元/年；图表程序化交易</td></tr>
+      <tr><td>专业版</td><td>8,800 元/年；后台程序化、股票池、多品种多周期组合等</td></tr>
+      <tr><td>机构版</td><td>28,000 元/年；多账户、全市场多策略组合及机构服务</td></tr>
+    </tbody>
+  </table>
+  <p>价格取自官网购买页；后台精细化回测在手册中标为专业版。其他回测与报告功能的完整版本权限，不能只按价格表推定。[S3][S21]</p>
+  <p><strong>金字塔值得作为成品能力的重点参考。</strong>最有价值的是可复用指标、股票日线与 T+1、多策略资金管理，以及时间和仓位分析。对自建软件仍需单独完成 Favorite 接入、因子与实验记录、统一成交规则和资金日指标；Python 接口可扩展不等于其回测引擎已获准独立嵌入。</p>
+
+  <h2>6. 免费、收费与开源怎么比较</h2>
+  <table>
+    <thead><tr><th style="width:24%">类型</th><th style="width:33%">代表</th><th>实际需要承担的条件</th></tr></thead>
+    <tbody>
+      <tr><td>免费入口＋付费扩展</td><td>聚宽、BigQuant、TBQuant3、金字塔、MultiCharts、QuantConnect、TradingView</td><td>免费范围不同，分别核查回测、数据、资源额度和导出权限</td></tr>
+      <tr><td>商业授权或服务</td><td>文华相关产品、米筐、AmiBroker，以及上述产品的收费版本</td><td>软件授权之外，另查行情、升级与服务费用</td></tr>
+      <tr><td>源码公开</td><td>VeighNa、RQAlpha、Qlib、LEAN、Backtrader、vectorbt</td><td>核对各自许可证，并承担数据、运行和开发维护成本</td></tr>
+      <tr><td>渠道或权限相关</td><td>QMT 等终端服务</td><td>依赖实际提供方、账户条件和具体版本</td></tr>
+    </tbody>
+  </table>
+  <p>以上类别可以重叠，例如 LEAN 开源而 QuantConnect 云服务收费。源码仓库或 SDK 公开，也不代表整个商业平台开源。费用判断沿用各产品条目的证据。</p>
+
+  <h2>7. 起步方式：先用聚宽探索，还是建设本地版</h2>
+  <p><strong>策略可以自己开发，回测框架可以先复用。</strong>短期直接在聚宽上研究，可尽快开展策略探索；长期目标仍是本地 PC 版，需逐步实现本机数据、策略运行、A 股日线回测、虚拟账户和研究记录。聚宽可作为工作流与功能参照，现成产品或引擎也可用于本地版的前期搭建。</p>
+  <table>
+    <thead><tr><th style="width:21%">起步方式</th><th style="width:24%">适用点</th><th style="width:29%">主要代价与限制</th><th>本轮判断</th></tr></thead>
+    <tbody>
+      <tr><td>前期直接使用聚宽</td><td>立即开展 A 股策略研究，熟悉研究、回测与虚拟盘流程</td><td>云端执行与数据依赖；按天模拟会把限价单转成市价单</td><td>可作为短期研究工具；不等同于目标本地 PC 产品。[S4][S29]</td></tr>
+      <tr><td>本地版复用现成组件</td><td>用 A 股日线引擎和本地虚拟账户组合成早期可用版本</td><td>组件间需统一策略接口、数据格式、成交模型和结果记录；授权及数据本地使用条件需核对</td><td>可行路径；策略自研与引擎复用并行，避免先从零建设完整框架。[S9][S26]</td></tr>
+      <tr><td>对标聚宽建设本地版</td><td>获得本机执行与数据管理能力，并按需复刻研究、回测和虚拟盘流程</td><td>需自行实现或集成本地数据、策略运行、回测、虚拟账户及研究管理</td><td>这是长期目标；先从必要能力逐步搭建，不要求首期复刻整个平台。</td></tr>
+    </tbody>
+  </table>
+  <p>建议前期直接用聚宽开展策略探索，同时把它作为本地版的功能参照；本地产品按 A 股日线回测、虚拟盘、因子与策略研究流程逐步复刻，可先采用现成引擎和本地组件。关键是让策略逻辑与平台专有接口尽量解耦，并确认数据能在本地使用。聚宽按天模拟的限价单转市价单规则，作为虚拟盘成交模型的对照项。</p>
+  <p>本地版的核心验收方向是：策略与回测能在 PC 本机运行；具备 A 股日线回测和虚拟买卖账户；数据可在本机取得和管理；研究结果可保存与复用。其他市场覆盖不计分，实盘接口不在范围内。Favorite、资金占用评价和数据导出作为具体适配项。本轮完成产品资料分析，未安装或运行软件。</p>
+
+  <h2>资料来源</h2>
+  <p>核查日期：2026-12-09。产品能力、费用和许可依据来自官方页面、官方文档或项目仓库。部分页面动态加载或限制访问；只将能够核对的内容作为结论，未核实项已在正文标明。</p>
+  <ul class="sources">
+    <li><strong>[S1] 文华财经：产品说明；WT8；WT9；wh11；wh12。</strong> <code>https://www.wenhua.com.cn/popwin/newproductDescription.html</code> · <code>https://wt8.wenhua.com.cn/</code> · <code>https://wt9.wenhua.com.cn/</code> · <code>https://wh11.wenhua.com.cn/</code> · <code>https://wh12.wenhua.com.cn/</code></li>
+    <li><strong>[S2] 交易开拓者：产品定位与收费方式；TBQuant3；证券版。</strong> <code>https://www.tbquant.net/</code> · <code>https://tbq3.tbquant.net/</code> · <code>https://stock.tbquant.net/</code></li>
+    <li><strong>[S3] 金字塔官方：产品能力；免费及收费版本。</strong> <code>https://www.weistock.com/product.html</code> · <code>https://www.weistock.com/buy.html</code></li>
+    <li><strong>[S4] 聚宽：平台与会员资源、JQData 区分。</strong> <code>https://www.joinquant.com/</code> · <code>https://www.joinquant.com/view/vip/charge</code></li>
+    <li><strong>[S5] 米筐：产品与功能／付费方式对比。</strong> <code>https://www.ricequant.com/welcome/</code> · <code>https://www.ricequant.com/welcome/pricing</code></li>
+    <li><strong>[S6] BigQuant：产品能力与会员页面。</strong> <code>https://bigquant.com/</code> · <code>https://v6.bigquant.com/pricing</code></li>
+    <li><strong>[S7] 迅投：内置 Python 快速开始，回测模型及撮合规则。</strong> <code>https://dict.thinktrader.net/innerApi/start_now.html</code></li>
+    <li><strong>[S8] VeighNa 官方仓库：模块与 MIT 许可。</strong> <code>https://github.com/vnpy/vnpy</code></li>
+    <li><strong>[S9] RQAlpha 官方仓库与许可证。</strong> <code>https://github.com/ricequant/rqalpha</code> · <code>https://raw.githubusercontent.com/ricequant/rqalpha/master/LICENSE</code></li>
+    <li><strong>[S10] Microsoft Qlib 官方仓库。</strong> <code>https://github.com/microsoft/qlib</code></li>
+    <li><strong>[S11] QuantConnect：价目表；LEAN 引擎与许可。</strong> <code>https://www.quantconnect.com/pricing/</code> · <code>https://github.com/QuantConnect/Lean</code></li>
+    <li><strong>[S12] TradingView：策略测试与订阅。</strong> <code>https://www.tradingview.com/pine-script-docs/concepts/strategies/</code> · <code>https://www.tradingview.com/pricing/</code></li>
+    <li><strong>[S13] AmiBroker：购买页与组合回测文档。</strong> <code>https://www.amibroker.com/order.php</code> · <code>https://www.amibroker.com/guide/h_portfolio.html</code></li>
+    <li><strong>[S14] MultiCharts：免费及收费版本、回测与 Portfolio Trader 权限。</strong> <code>https://www.multicharts.com/purchase/</code></li>
+    <li><strong>[S15] Backtrader 官方仓库与文档。</strong> <code>https://github.com/mementum/backtrader</code> · <code>https://www.backtrader.com/docu/</code></li>
+    <li><strong>[S16] vectorbt：官方仓库、当前许可证与 PRO。</strong> <code>https://github.com/polakowo/vectorbt</code> · <code>https://raw.githubusercontent.com/polakowo/vectorbt/master/LICENSE.md</code> · <code>https://vectorbt.pro/</code></li>
+    <li><strong>[S17] 金字塔：公式管理与指标复用。</strong> <code>https://www.weistock.com/docs/HELP/notes/基础使用/公式编辑.html</code> · <code>https://www.weistock.com/docs/PEL/notes/跨指标周期.html</code></li>
+    <li><strong>[S18] 金字塔：股票池；Python 历史回测。</strong> <code>https://www.weistock.com/docs/HELP/notes/交易辅助/股票池.html</code> · <code>https://www.weistock.com/docs/Python_guide/notes/历史回测.html</code></li>
+    <li><strong>[S19] 金字塔 Python API：交易函数；订单及持仓对象。</strong> <code>https://www.weistock.com/docs/Python_API/notes/交易函数.html</code> · <code>https://www.weistock.com/docs/Python_API/notes/重要对象.html</code></li>
+    <li><strong>[S20] 金字塔：批量、组合回测与策略对比。</strong> <code>https://www.weistock.com/docs/HELP/notes/策略分析/批量回测.html</code> · <code>https://www.weistock.com/docs/HELP/notes/策略分析/组合回测.html</code> · <code>https://www.weistock.com/docs/HELP/notes/策略分析/策略对比.html</code></li>
+    <li><strong>[S21] 金字塔：参数与队列优化；后台精细化回测。</strong> <code>https://www.weistock.com/docs/HELP/notes/策略分析/策略优化.html</code> · <code>https://www.weistock.com/docs/HELP/notes/策略分析/精细化回测.html</code></li>
+    <li><strong>[S22] 金字塔：专业报告、时间仓位分析与交易明细。</strong> <code>https://www.weistock.com/docs/HELP/notes/策略分析/专业测试报告术语.html</code></li>
+    <li><strong>[S23] 金字塔：行情数据导入导出；自定义数据函数。</strong> <code>https://www.weistock.com/docs/HELP/notes/数据管理/数据维护.html</code> · <code>https://www.weistock.com/docs/PEL/notes/自定义数据.html</code></li>
+    <li><strong>[S24] 米筐：平台介绍、A 股日线回测与套餐模拟交易额度。</strong> <code>https://www.ricequant.com/doc/quant/</code></li>
+    <li><strong>[S25] 米筐：实时模拟交易数据源、A 股行情及启动流程。</strong> <code>https://www.ricequant.com/doc/quant/pt.html</code></li>
+    <li><strong>[S26] RQAlpha 官方代码仓库。</strong> <code>https://github.com/ricequant/rqalpha</code></li>
+    <li><strong>[S27] 金字塔官方：股票模拟交易账户申请入口及柜台登录说明。</strong> <code>https://www.weistock.com/BBS/forum.php?mod=viewthread&amp;tid=85</code></li>
+    <li><strong>[S28] 米筐：策略 API 频率定义与日级模拟交易。</strong> <code>https://www.ricequant.com/doc/quant/strategy-api.html</code></li>
+    <li><strong>[S29] 聚宽：模拟交易创建条件、行情来源及日频订单限制。</strong> <code>https://www.joinquant.com/help/api/help?name=faq</code></li>
+  </ul>
+</main>
+</body>
+</html>
