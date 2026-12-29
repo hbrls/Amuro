@@ -1,0 +1,20 @@
+{
+  "name": "preset-codex-plugin",
+  "version": "0.0.7",
+  "description": "Six-direction communication experiments between the current Thread agent, Python MCP, and live HTML JavaScript.",
+  "author": {
+    "name": "Local developer"
+  },
+  "interface": {
+    "displayName": "Preset Codex Plugin",
+    "shortDescription": "Test six communication directions with receiver receipts.",
+    "longDescription": "A current-thread MCP Apps lab with nonce-matched receipts, page tools, server calls, resource notifications and sampling capability probes. Unverified paths remain unverified.",
+    "developerName": "Local developer",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Open the Preset Codex Plugin six-direction communication lab in this existing thread. Preserve its Project; do not create a new chat. Use real receiver receipts to verify each direction."
+    ]
+  },
+  "mcpServers": "./.mcp.json"
+}

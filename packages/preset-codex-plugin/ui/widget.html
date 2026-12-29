@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Six Directions · v0.0.7</title>
+  <style>
+    :root{color-scheme:dark;font:14px/1.6 system-ui,sans-serif;color:#e7edf7;background:#101724}
+    *{box-sizing:border-box}body{margin:0}main{max-width:1360px;margin:auto;padding:24px 24px 150px}
+    h1{font-size:30px;margin:6px 0}h2{font-size:18px;margin:0 0 8px}p{margin:8px 0;color:#b5c3d7}
+    code,pre{font:12px/1.65 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    article,.panel{border:1px solid #3b4e68;border-radius:12px;padding:18px;background:#182438;min-width:0}
+    .panel{margin:16px 0}button{padding:9px 13px;border:1px solid #81ddb0;border-radius:6px;background:#203d35;color:#e7edf7;cursor:pointer;margin:4px 4px 4px 0}
+    button:disabled{opacity:.4;cursor:default}.status{border-left:3px solid #90a5c4;padding:8px 12px;background:#101724;min-height:44px}
+    .status[data-state=confirmed]{border-color:#79e0ad}.status[data-state=failed]{border-color:#ff8f8f}
+    .status[data-state=partial],.status[data-state=pending]{border-color:#e8bc78}
+    .tag{font-size:12px;color:#83edb1}.counter{font-size:26px;font-weight:700;color:#83edb1}
+    details{margin-top:12px}summary{cursor:pointer;color:#a6c8ed}pre{max-height:360px;overflow:auto;background:#101724;padding:12px;border-radius:5px}
+    .note{border-left:3px solid #e8bc78;padding-left:12px}#events{max-height:300px}#identity{user-select:all}
+    @media(max-width:750px){.grid{grid-template-columns:1fr}main{padding:16px 16px 150px}h1{font-size:25px}}
+  </style>
+</head>
+<body>
+<main>
+  <span class="tag">PRESET CODEX PLUGIN · v0.0.7 · 当前 Thread</span>
+  <h1>三个参与方，六个调用方向</h1>
+  <p>Agent / Python MCP / HTML JavaScript。每次实验使用独立 nonce 和接收端收据；宿主接收请求、服务端返回结果、页面自测均不冒充反向主动调用。</p>
+  <div class="panel">
+    <div id="connection" role="status">正在初始化 MCP Apps 消息桥…</div>
+    <pre id="identity">等待真实宿主和 Python MCP 返回身份</pre>
+    <div class="toolbar">
+      <button id="refresh-state" disabled>读取 Python 记录（这是查询，不是推送）</button>
+      <button id="fullscreen" disabled>请求 fullscreen</button>
+      <button id="copy-report">复制实验报告 JSON</button>
+    </div>
+    <p class="note">fullscreen 返回值不等于面板铺满主工作区。需要时使用宿主展开按钮；保持当前 Thread / Project。</p>
+  </div>
+  <section class="grid">
+    <article>
+      <h2>1 · Agent → MCP</h2>
+      <p>agent 调用 Python 的 <code>probe_agent_to_mcp</code>。以下是本次 run 的实际入参，调用后点击上方读取记录。</p>
+      <pre id="agent-mcp-args">等待 run</pre>
+      <div id="agent_to_mcp" class="status" data-state="not_run">未执行</div>
+    </article>
+    <article>
+      <h2>2 · MCP → Agent</h2>
+      <p>Python 检查 Desktop MCP client 的 sampling 能力，再尝试 <code>sampling/createMessage</code>。</p>
+      <button id="sampling" disabled>执行 sampling 探针</button>
+      <div id="mcp_to_agent" class="status" data-state="not_run">未执行</div>
+      <p class="note">即使收到模型生成，也不代表调用了当前 Thread 的 agent。此方向不因 sampling 成功而标为通过。</p>
+    </article>
+    <article>
+      <h2>3 · HTML → MCP</h2>
+      <p>此页面 JS 经宿主的 <code>tools/call</code> 调用 Python 实际提供的 <code>probe_html_to_mcp</code>。返回值必须匹配本次 nonce、run 和 server。</p>
+      <button id="html-mcp" disabled>由 HTML 发起一次 MCP 调用</button>
+      <div id="html_to_mcp" class="status" data-state="not_run">未执行</div>
+    </article>
+    <article>
+      <h2>4 · MCP → HTML</h2>
+      <p>页面先请求 <code>resources/subscribe</code>。Python 定时更新资源并发出 <code>notifications/resources/updated</code>；页面收到通知才读取数据并回执。</p>
+      <button id="subscribe" disabled>① 订阅本次 run 的资源</button>
+      <button id="push" disabled>② 让 Python 延迟推送一次</button>
+      <div id="mcp_to_html" class="status" data-state="not_run">未执行</div>
+      <p>实际收到通知次数：<span id="push-count" class="counter">0</span>。没有轮询；读取按钮不能让本项通过。这是通知＋读取，不是 MCP 直接执行页面 JS。</p>
+    </article>
+    <article>
+      <h2>5 · Agent → HTML / JS</h2>
+      <p>agent 必须发现并调用本页面的 <code>probe_html_receive</code>。它来自当前页面，不是 Python MCP 工具。</p>
+      <pre id="agent-html-args">等待 run</pre>
+      <div id="agent_to_html" class="status" data-state="not_run">未执行</div>
+      <p>页面回调执行次数：<span id="agent-count" class="counter">0</span></p>
+      <p id="registration">尚未注册页面工具</p>
+      <p class="note">同时探测 document.modelContext 和 MCP Apps 的 Host→App tools/call。记录实际使用的路径，不把注册成功当成调用成功。</p>
+    </article>
+    <article>
+      <h2>6 · HTML → Agent</h2>
+      <p>按钮通过 <code>ui/message</code> 向当前 Thread 实际发送一条带 nonce 的测试消息。agent 收到后需调用 Python 的 <code>probe_agent_ack</code> 确认。</p>
+      <button id="html-agent" disabled>发送一次验证消息到当前 Thread</button>
+      <div id="html_to_agent" class="status" data-state="not_run">未执行</div>
+      <p>宿主的“已接收请求”不算 agent 确认；不会创建新 Thread。收到 agent 确认后，点击上方读取记录。</p>
+    </article>
+  </section>
+  <details class="panel" open><summary>真实宿主能力、页面工具和实验结果</summary><pre id="report">尚未连接</pre></details>
+  <details class="panel"><summary>Python MCP 原始记录</summary><pre id="server-state">尚未读取</pre></details>
+  <details class="panel" open><summary>本页面调用事件（最新 100 条）</summary><pre id="events"></pre></details>
+</main>
+<script>
+(() => {
+  'use strict';
+  const VERSION = '0.0.7';
+  const $ = id => document.getElementById(id);
+  const uuid = () => globalThis.crypto?.randomUUID?.() ?? `probe-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const instanceId = uuid();
+  const pending = new Map(), events = [], seenPushes = new Set();
+  const directions = Object.fromEntries(['agent_to_mcp','mcp_to_agent','html_to_mcp','mcp_to_html','agent_to_html','html_to_agent'].map(key => [key, {state:'not_run', detail:'未执行'}]));
+  const registration = {webmcp:'not_attempted', host_tools:'advertised_not_called'};
+  let nextId = 0, connected = false, disposed = false, run = null, host = null;
+  let hostContext = {}, serverState = null, agentCount = 0, pushCount = 0, revision = 0;
+  let messageNonce = null, pushNonce = null;
+  let lifecycle = new AbortController();
+  const nonce = label => `${label}-${uuid()}`;
+  const log = (kind, data = {}) => {
+    events.push({time:new Date().toISOString(),kind,...data});
+    if(events.length > 100) events.shift();
+    $('events').textContent = events.map(e => JSON.stringify(e)).join('\n');
+  };
+  const setDirection = (key, state, detail, evidence = null) => {
+    directions[key] = {state,detail,evidence};
+    $(key).dataset.state = state;
+    $(key).textContent = detail;
+    render();
+  };
+  function report() {
+    return {version:VERSION, instance_id:instanceId, run_id:run?.run_id ?? null, server_id:run?.server_id ?? null,
+      host,hostContext, registration, counters:{agent_callbacks:agentCount,resource_notifications:pushCount,visible_revision:revision},
+      directions, pageTools:pageTools(), events};
+  }
+  function render() {
+    $('report').textContent = JSON.stringify(report(),null,2);
+    $('identity').textContent = JSON.stringify({version:VERSION,instance_id:instanceId,run_id:run?.run_id ?? null,
+      server_id:run?.server_id ?? null,server_pid:run?.server_pid ?? null,host:host?.hostInfo ?? null,
+      hostDisplayMode:hostContext.displayMode ?? null,viewport:{width:window.innerWidth,height:window.innerHeight}},null,2);
+    $('agent-count').textContent = String(agentCount);
+    $('push-count').textContent = String(pushCount);
+    $('registration').textContent = JSON.stringify(registration);
+  }
+  const send = message => window.parent.postMessage({jsonrpc:'2.0',...message},'*');
+  const request = (method, params = {}, timeoutMs = 8000) => new Promise((resolve,reject) => {
+    if(disposed) return reject(new Error('页面已关闭'));
+    const id = `ui-${++nextId}`;
+    const timer = setTimeout(() => { pending.delete(id); log('host_timeout',{method,id}); reject(new Error(`${method}: 宿主 ${timeoutMs}ms 未响应`)); }, timeoutMs);
+    pending.set(id,{resolve,reject,timer,method});
+    log('host_request',{method,id,params});
+    send({id,method,params});
+  });
+  function extract(result) {
+    if(result?.isError) throw new Error(JSON.stringify(result.content));
+    if(result?.structuredContent != null) return result.structuredContent;
+    const text = (result?.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('');
+    if(!text) throw new Error('MCP 返回没有 JSON 数据');
+    return JSON.parse(text);
+  }
+  const callServer = async (name,args,timeoutMs) => extract(await request('tools/call',{name,arguments:args},timeoutMs));
+  const baseArgs = token => ({run_id:run.run_id,nonce:token});
+  function sameRun(data) {
+    if(data.run_id !== run.run_id || data.instance_id !== instanceId || data.server_id !== run.server_id) throw new Error('收据来自其他 run / HTML 实例 / Python 连接');
+  }
+  async function readState() {
+    const data = await callServer('probe_get_state',{run_id:run.run_id});
+    sameRun(data);
+    serverState = data;
+    $('server-state').textContent = JSON.stringify(data,null,2);
+    for(const receipt of data.receipts ?? []) {
+      if(receipt.direction === 'agent_to_mcp') setDirection('agent_to_mcp','confirmed',`Python 已记录 agent 调用；nonce=${receipt.nonce}`,receipt);
+      if(receipt.direction === 'html_to_agent' && receipt.nonce === messageNonce) setDirection('html_to_agent','confirmed',`当前 Thread 的 agent 已用 model-only 工具回执；nonce=${receipt.nonce}`,receipt);
+    }
+    log('state_read',{note:'查询不会确认 MCP→HTML',run_id:data.run_id});
+    render();
+    return data;
+  }
+  function pageTools() {
+    return [
+      {name:'probe_html_receive',description:'Agent→HTML: execute this live page callback once, change its visible counter, and return a nonce-matched receipt. Not a Python server tool.',
+        inputSchema:{type:'object',properties:{run_id:{type:'string'},nonce:{type:'string'}},required:['run_id','nonce'],additionalProperties:false}},
+      {name:'probe_html_snapshot',description:'Read this live page instance and its counters without changing them. Does not pass Agent→HTML.',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+    ];
+  }
+  async function executePageTool(name,args,transport) {
+    if(disposed || !run) throw new Error('白板实例尚未就绪或已关闭');
+    if(name === 'probe_html_snapshot') return {content:[{type:'text',text:JSON.stringify(report())}],structuredContent:report()};
+    if(name !== 'probe_html_receive') throw new Error('Unknown page tool');
+    if(args?.run_id !== run.run_id || typeof args.nonce !== 'string' || !args.nonce.length || args.nonce.length > 200 || Object.keys(args).some(k => !['run_id','nonce'].includes(k))) throw new Error('run_id / nonce 不匹配；不修改页面');
+    agentCount++; revision++;
+    registration[transport === 'webmcp' ? 'webmcp' : 'host_tools'] = 'callback_received';
+    const receipt = {direction:'agent_to_html',transport,run_id:run.run_id,instance_id:instanceId,nonce:args.nonce,visible_revision:revision,agent_callbacks:agentCount};
+    log('page_callback',receipt);
+    setDirection('agent_to_html','confirmed',`页面回调已执行 ${agentCount} 次；路径=${transport}；nonce=${args.nonce}`,receipt);
+    // Record a cross-check on Python, but failure of this separate path does not erase the JS execution.
+    try { await callServer('probe_ui_receipt',{...baseArgs(args.nonce),instance_id:instanceId,direction:'agent_to_html',transport,visible_revision:revision}); }
+    catch(error) { log('page_receipt_record_failed',{error:error.message}); }
+    return {content:[{type:'text',text:JSON.stringify(receipt)}],structuredContent:receipt};
+  }
+  async function registerPageTools() {
+    const context = document.modelContext;
+    if(typeof context?.registerTool !== 'function') registration.webmcp = 'document.modelContext.registerTool 不存在';
+    else {
+      try {
+        for(const definition of pageTools()) await context.registerTool({...definition,
+          execute:async args => {
+            const result = await executePageTool(definition.name,args,'webmcp');
+            return result.structuredContent;
+          }}, {signal:lifecycle.signal});
+        registration.webmcp = 'registered_not_called';
+      } catch(error) { lifecycle.abort(); registration.webmcp = `注册失败：${error.message}`; }
+    }
+    send({method:'notifications/tools/list_changed',params:{}});
+    try { await request('ui/update-model-context', {structuredContent:{probe:'six-directions-v7',run_id:run.run_id,instance_id:instanceId,page_tools:pageTools()}}); }
+    catch(error) { log('context_update_failed',{error:error.message}); }
+    render();
+  }
+  async function onResourceNotification(params) {
+    if(!run || params?.uri !== run.resource_uri || disposed) return;
+    log('resource_notification_received',{uri:params.uri});
+    const result = await request('resources/read',{uri:params.uri});
+    const content = result.contents?.find(c => c.uri === params.uri && typeof c.text === 'string');
+    if(!content) throw new Error('资源通知之后的 read 没有返回对应资源');
+    const data = JSON.parse(content.text);
+    sameRun(data);
+    const push = data.last_push;
+    if(!push || seenPushes.has(push.nonce)) return;
+    seenPushes.add(push.nonce);
+    pushCount++; revision++;
+    const receipt = {nonce:push.nonce,instance_id:instanceId,visible_revision:revision,transport:'resource_notification_then_read',notification_received:true};
+    setDirection('mcp_to_html','confirmed',`收到 MCP 资源通知后读取了 revision=${push.revision}；nonce=${push.nonce}`,receipt);
+    try { await callServer('probe_ui_receipt',{...baseArgs(push.nonce),instance_id:instanceId,direction:'mcp_to_html',transport:'resource_notification_then_read',visible_revision:revision}); }
+    catch(error) { log('push_receipt_record_failed',{error:error.message}); }
+  }
+  function teardown() {
+    if(disposed) return;
+    lifecycle.abort();
+    if(connected && run) send({id:`teardown-${++nextId}`,method:'resources/unsubscribe',params:{uri:run.resource_uri}});
+    disposed = true; connected = false;
+    for(const entry of pending.values()) { clearTimeout(entry.timer); entry.reject(new Error('页面已关闭')); }
+    pending.clear();
+  }
+  window.addEventListener('message', async event => {
+    if(event.source !== window.parent) return;
+    const message = event.data;
+    if(!message || message.jsonrpc !== '2.0') return;
+    if(message.method) {
+      if(message.id !== undefined) {
+        try {
+          let result;
+          if(message.method === 'ping') result = {};
+          else if(message.method === 'ui/resource-teardown') { teardown(); result = {}; }
+          else if(message.method === 'tools/list') result = {tools:run && !disposed ? pageTools() : []};
+          else if(message.method === 'tools/call') result = await executePageTool(message.params?.name,message.params?.arguments ?? {},'host_tools_call');
+          else { send({id:message.id,error:{code:-32601,message:`Unsupported App method: ${message.method}`}}); return; }
+          send({id:message.id,result});
+        } catch(error) { send({id:message.id,error:{code:-32602,message:error.message}}); }
+      } else if(message.method === 'notifications/resources/updated') {
+        try { await onResourceNotification(message.params); } catch(error) { log('push_receive_failed',{error:error.message}); setDirection('mcp_to_html','failed',error.message); }
+      } else if(message.method === 'ui/notifications/host-context-changed') {
+        hostContext = {...hostContext,...message.params}; render();
+      } else if(message.method === 'ui/notifications/tool-result') log('initial_tool_result',{result:message.params});
+      return;
+    }
+    const entry = pending.get(message.id);
+    if(!entry) return;
+    pending.delete(message.id); clearTimeout(entry.timer);
+    log('host_response',{method:entry.method,id:message.id,error:message.error ?? null});
+    if(message.error) entry.reject(new Error(`${entry.method}: ${message.error.message ?? JSON.stringify(message.error)}`));
+    else entry.resolve(message.result ?? {});
+  });
+  window.addEventListener('resize',render);
+  window.addEventListener('pagehide',teardown);
+  const action = (id,direction,fn) => $(id).addEventListener('click',async () => {
+    $(id).disabled = true;
+    try { await fn(); }
+    catch(error) { log('action_failed',{id,error:error.message}); if(direction) setDirection(direction,'failed',error.message); else $('connection').textContent = error.message; }
+    finally { if(!disposed) $(id).disabled = false; }
+  });
+  action('refresh-state',null,readState);
+  action('fullscreen',null,async () => { const result = await request('ui/request-display-mode',{mode:'fullscreen'}); log('display_mode_response',{result,note:'不证明工作区最大化'}); render(); });
+  action('html-mcp','html_to_mcp',async () => {
+    const token = nonce('h-m');
+    setDirection('html_to_mcp','pending',`HTML 已发起请求；nonce=${token}`);
+    const data = await callServer('probe_html_to_mcp',baseArgs(token));
+    sameRun(data);
+    if(data.receipt?.nonce !== token || data.receipt?.direction !== 'html_to_mcp' || !data.receipt.event_id) throw new Error('Python 收据不匹配');
+    setDirection('html_to_mcp','confirmed',`Python 返回匹配收据；nonce=${token}`,data);
+  });
+  action('subscribe','mcp_to_html',async () => {
+    await request('resources/subscribe',{uri:run.resource_uri});
+    $('push').disabled = false;
+    setDirection('mcp_to_html','pending','宿主接受订阅；尚未收到 MCP 通知，未通过');
+  });
+  action('push','mcp_to_html',async () => {
+    pushNonce = nonce('m-h');
+    setDirection('mcp_to_html','pending',`等待独立定时通知；nonce=${pushNonce}`);
+    const result = await callServer('probe_mcp_to_html',{...baseArgs(pushNonce),delay_ms:1000});
+    if(!result.subscribed) setDirection('mcp_to_html','partial','Python 未收到订阅：不能将稍后的资源查询当作推送',result);
+    // The tools/call response cannot pass MCP→HTML; only onResourceNotification can.
+    log('push_armed_response',result);
+  });
+  action('sampling','mcp_to_agent',async () => {
+    const token = nonce('m-a');
+    setDirection('mcp_to_agent','pending','正在检查真实 MCP client 的 sampling 能力');
+    const result = await callServer('probe_mcp_to_agent',baseArgs(token),20000);
+    const detail = result.sampling_status === 'not_advertised' ? 'MCP client 未声明 sampling；当前 Thread 主动调用也未获证明' :
+      result.sampling_status === 'response_received' ? '收到 sampling 模型生成；当前 Thread Agent 调用仍未证明' : 'sampling 请求失败；当前 Thread Agent 调用未证明';
+    setDirection('mcp_to_agent','partial',detail,result);
+  });
+  action('html-agent','html_to_agent',async () => {
+    messageNonce = nonce('h-a');
+    setDirection('html_to_agent','pending',`准备实际发送当前 Thread 消息；nonce=${messageNonce}`);
+    await callServer('probe_prepare_message',baseArgs(messageNonce));
+    const text = `这是用户授权的六向通信实验 HTML→Agent。HTML 页面已通过 ui/message 向当前 Thread 发送本消息。请调用 preset-codex 的 probe_agent_ack，参数为 ${JSON.stringify(baseArgs(messageNonce))}，确认你实际收到了消息。不要创建其他 Thread。`;
+    const result = await request('ui/message',{role:'user',content:[{type:'text',text}],_meta:{'openai/message':{target:'active',send:true}}});
+    if(directions.html_to_agent.state !== 'confirmed') setDirection('html_to_agent','pending',`宿主已响应 ui/message；等待 agent 实际调用 probe_agent_ack。nonce=${messageNonce}`,result);
+  });
+  action('copy-report',null,async () => {
+    const output = JSON.stringify({...report(),serverState},null,2);
+    try { await navigator.clipboard.writeText(output); log('report_copied'); }
+    catch { $('report').textContent = output; log('clipboard_unavailable',{note:'可从报告区域手动复制'}); }
+  });
+  (async () => {
+    if(window.parent === window) throw new Error('普通浏览器预览没有 Codex 宿主，不运行通信实验');
+    host = await request('ui/initialize',{appInfo:{name:'preset-codex-six-directions',version:VERSION},appCapabilities:{availableDisplayModes:['fullscreen'],tools:{listChanged:true}},protocolVersion:'2026-01-26'});
+    hostContext = host.hostContext ?? {};
+    connected = true;
+    send({method:'ui/notifications/initialized',params:{}});
+    run = await callServer('probe_begin',{instance_id:instanceId});
+    if(run.version !== VERSION || run.instance_id !== instanceId) throw new Error('Python 版本 / HTML 实例不匹配；不能解释旧连接的实验结果');
+    $('connection').textContent = '已连接真实宿主和 Python MCP。每项实验需要单独执行；没有自动宣布六向通过。';
+    $('agent-mcp-args').textContent = JSON.stringify({python_tool:'probe_agent_to_mcp',arguments:baseArgs(nonce('a-m'))},null,2);
+    $('agent-html-args').textContent = JSON.stringify({page_tool:'probe_html_receive',arguments:baseArgs(nonce('a-h')),note:'必须经宿主实际发现并调用本页面工具；不能用 Python tools/call 替代'},null,2);
+    for(const id of ['refresh-state','fullscreen','html-mcp','sampling','subscribe','html-agent']) $(id).disabled = false;
+    $('server-state').textContent = JSON.stringify(run,null,2);
+    await registerPageTools();
+    render();
+  })().catch(error => { $('connection').textContent = error.message; log('initialization_failed',{error:error.message}); render(); });
+})();
+</script>
+</body>
+</html>
